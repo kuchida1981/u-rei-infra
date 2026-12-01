@@ -53,4 +53,4 @@
 3. コンテナに`cloudflared`を導入して接続する。
 4. 疎通を確認する。
 
-ロールバック: コンテナで`cloudflared service uninstall`を実行し、PRで`tunnel.tf`を削除してapplyする。接続が残っているとトンネルを削除できないことがあるため、この順にする。
+ロールバック: コンテナで`cloudflared service uninstall`を実行し、PRで`tunnel.tf`を削除してapplyする。接続が残っているとトンネルを削除できないことがあるため、この順にする。転送設定のリソースはTerraformから削除できない(planの警告)ため、applyの後にトンネルと一緒に消えたことをダッシュボードで確認する。

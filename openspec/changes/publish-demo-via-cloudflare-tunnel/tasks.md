@@ -10,7 +10,7 @@
 
 - [x] 2.1 `terraform/main/tunnel.tf`にトンネル、転送設定、proxied CNAMEを追加する。確認: `terraform validate`と`terraform fmt -check`が通る
 - [x] 2.2 READMEにトークンの権限、`cloudflared`の導入と撤去の手順、Cloud DNSへ反映しない例外を追記する。確認: 記載のリソース名が実装と一致する
-- [ ] 2.3 PRを作り、planを確認する。確認: 追加3件、変更0件、削除0件
+- [x] 2.3 PRを作り、planを確認する。確認: 追加3件、変更0件、削除0件
 - [ ] 2.4 [User] PRをマージし、`production`のapplyを承認する。確認: Terraform Applyが成功する
 
 ## 3. コンテナの接続
