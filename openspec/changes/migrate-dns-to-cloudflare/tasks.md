@@ -21,19 +21,19 @@
 - [x] 3.1 `terraform/main/versions.tf`に`cloudflare`プロバイダ(v5系)を追加し、`providers.tf`相当でトークンとアカウントIDを変数経由で受ける。確認: `terraform init`と`terraform validate`が通る
 - [x] 3.2 `cloudflare_zone`(`u-rei.com`、Freeプラン)を追加する。確認: `terraform plan`にゾーン作成が表示される
 - [x] 3.3 `dns.tf`に既存全レコードを`cloudflare_dns_record`として宣言する(`proxied = false`、TTLは現状値、apex Aは`for_each`で4件、TXTのクォートに注意)。既存の`google_dns_*`は残す。確認: `terraform plan`で追加されるレコードが2.1の一覧と1対1に対応する
-- [ ] 3.4 `outputs.tf`にCloudflareの割当ネームサーバー(`cloudflare_name_servers`)を追加する。確認: `terraform output`で2台が表示される(apply後)
+- [x] 3.4 `outputs.tf`にCloudflareの割当ネームサーバー(`cloudflare_name_servers`)を追加する。確認: `terraform output`で2台が表示される(apply後)
 - [x] 3.5 `terraform-plan.yml`と`terraform-apply.yml`のmainジョブにCloudflareのトークン・アカウントIDを渡す設定を追加する。確認: PRのplanジョブが成功しplanがコメントされる
-- [ ] 3.6 PR1を作成してplan本文を確認し、masterへマージして`production`環境の承認でapplyする。確認: Cloudflareダッシュボードにゾーンが`Pending Nameserver Update`で作成され、レコードが14件表示される。Cloud DNS側に差分が出ていない
+- [x] 3.6 PR1を作成してplan本文を確認し、masterへマージして`production`環境の承認でapplyする。確認: Cloudflareダッシュボードにゾーンが`Pending Nameserver Update`で作成され、レコードが14件表示される。Cloud DNS側に差分が出ていない
 
 ## 4. NS切替(Phase 2)
 
-- [ ] 4.1 Cloudflareの割当NS(3.4のoutput)を使って、2.2の突合スクリプトを実行し全件一致を確認する。確認: 差分0件。1件でも差分があれば3.3へ戻り、切替に進まない
-- [ ] 4.2 [User] お名前.comのネームサーバー設定を、Cloudflareの2台のみに変更する(Google側の4台は削除)。確認: お名前.comの設定画面に2台のみが表示される
-- [ ] 4.3 伝播を確認する。確認: `dig NS u-rei.com @8.8.8.8`と`@1.1.1.1`がCloudflareの2台を返す。最大48時間待つ
-- [ ] 4.4 [User] Cloudflareからのメール(ゾーンがactiveになった通知)を確認する。確認: ダッシュボードでゾーンのステータスが`Active`
-- [ ] 4.5 全サービスの解決・疎通を確認する。確認: ブログ(`u-rei.com`・`www`)、`skk`、`contents`、n8n、vaultwardenにアクセスでき、`dig`の結果が2.1の値と一致する
-- [ ] 4.6 [User] Brevoのダッシュボードでドメイン認証(DKIM/DMARC)のステータスを確認する。確認: 認証済みと表示される
-- [ ] 4.7 [User] 問題があった場合はお名前.comのNSを1.6で控えたGoogleの4台へ戻す(ロールバック)。確認: `dig NS u-rei.com`が元の値に戻る
+- [x] 4.1 Cloudflareの割当NS(3.4のoutput)を使って、2.2の突合スクリプトを実行し全件一致を確認する。確認: 差分0件。1件でも差分があれば3.3へ戻り、切替に進まない
+- [x] 4.2 [User] お名前.comのネームサーバー設定を、Cloudflareの2台のみに変更する(Google側の4台は削除)。確認: お名前.comの設定画面に2台のみが表示される
+- [x] 4.3 伝播を確認する。確認: `dig NS u-rei.com @8.8.8.8`と`@1.1.1.1`がCloudflareの2台を返す。最大48時間待つ
+- [x] 4.4 [User] Cloudflareからのメール(ゾーンがactiveになった通知)を確認する。確認: ダッシュボードでゾーンのステータスが`Active`
+- [x] 4.5 全サービスの解決・疎通を確認する。確認: ブログ(`u-rei.com`・`www`)、`skk`、`contents`、n8n、vaultwardenにアクセスでき、`dig`の結果が2.1の値と一致する
+- [x] 4.6 [User] Brevoのダッシュボードでドメイン認証(DKIM/DMARC)のステータスを確認する。確認: 認証済みと表示される
+- [x] 4.7 [User] 問題があった場合はお名前.comのNSを1.6で控えたGoogleの4台へ戻す(ロールバック)。確認: `dig NS u-rei.com`が元の値に戻る(切替後に問題はなく、ロールバックは実施不要だった)
 
 ## 5. Cloud DNSの撤去(PR2)
 
@@ -44,10 +44,10 @@
 
 ## 6. ドキュメントとspecの更新
 
-- [ ] 6.1 `README.md`をCloudflare前提に書き換える(概要、構成、レコード追加手順の`cloudflare_dns_record`、Cloudflareトークンの設定、ダッシュボード手編集の禁止)。確認: 記載のコマンド・リソース名が実装と一致する
-- [ ] 6.2 `openspec/project.md`のTech Stack、Architecture Patterns、DNSレコード所有ポリシー、切替方針、確定リソース名をCloudflare前提に更新する。確認: `Cloud DNS`を指す記述が残っていない(GCS・WIF・Tailscaleの記述を除く)
-- [ ] 6.3 `openspec/specs/dns-zone-management/spec.md`のPurposeの「Cloud DNS管理ゾーン」の記述をCloudflareに直接修正する(deltaでは変更できないため)。確認: Purposeがドメイン実体と一致している
-- [ ] 6.4 `openspec validate migrate-dns-to-cloudflare --strict`が通ることを確認する
+- [x] 6.1 `README.md`をCloudflare前提に書き換える(概要、構成、レコード追加手順の`cloudflare_dns_record`、Cloudflareトークンの設定、ダッシュボード手編集の禁止)。確認: 記載のコマンド・リソース名が実装と一致する
+- [x] 6.2 `openspec/project.md`のTech Stack、Architecture Patterns、DNSレコード所有ポリシー、切替方針、確定リソース名をCloudflare前提に更新する。確認: `Cloud DNS`を指す記述が、移行の経緯と撤去予定の注記だけになっている
+- [x] 6.3 `openspec/specs/dns-zone-management/spec.md`のPurposeの「Cloud DNS管理ゾーン」の記述をCloudflareに直接修正する(deltaでは変更できないため)。確認: Purposeがドメイン実体と一致している
+- [x] 6.4 `openspec validate migrate-dns-to-cloudflare --strict`が通ることを確認する
 
 ## Workflow follow-up
 

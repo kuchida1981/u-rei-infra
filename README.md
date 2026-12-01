@@ -2,12 +2,14 @@
 
 `u-rei.com`まわりの共有基盤をTerraformで一元管理するリポジトリ。
 
-- **DNS**: `u-rei.com`のレコードを管理する。ドメインの登録(レジストラ)はお名前.comに残したまま、権威DNSサーバー(ネームサーバー)の委任先をGoogle Cloud DNSに変更し、レコード管理をIaC化した。
+- **DNS**: `u-rei.com`のレコードを管理する。ドメインの登録(レジストラ)はお名前.comに残したまま、権威DNSはCloudflare(Freeプラン)で、レコード管理はIaC化している。Cloudflare Tunnelを使えるようにするため、2026-12-01にGoogle Cloud DNSから移行した。
 - **Tailscale ACL**: tailnet全体のACLポリシーを、このリポジトリが唯一のオーナーとして管理する(下記「Tailscale ACL」参照)。
 
 旧名は`u-rei.com-dns`。DNSに加えてtailnetのACLも持つようになったためリネームした。
 
-設計の背景・判断は`openspec/project.md`と`openspec/changes/migrate-dns-to-cloud-dns/design.md`を参照。
+設計の背景・判断は`openspec/project.md`と`openspec/changes/`(移行の経緯は`migrate-dns-to-cloudflare`)を参照。
+
+> **移行期間中の注意**: ロールバック用にCloud DNSのゾーンと`google_dns_*`リソースを残している(撤去予定)。撤去するまでは、レコードの追加・変更を`dns.tf`の両方のリソースに反映する。
 
 ## 構成
 
@@ -15,7 +17,7 @@
 terraform/bootstrap/  既存の共有GCPプロジェクト(kuchida-devel)上に、このリポジトリ専用の
                        WIFプール・Terraform CI用サービスアカウント・tfstateバケットを作成する。
                        プロジェクト権限が必要なため、ローカルから手動で一度だけapplyする。
-terraform/main/        u-rei.comのCloud DNS管理ゾーンと全レコードを宣言する。
+terraform/main/        u-rei.comのCloudflareゾーンと全レコードを宣言する。
                        CI経由(PRでplan、masterマージでproduction環境の承認を経てapply)で運用する。
 terraform/tailscale/   tailnetのACLポリシー(tailscale_acl)を宣言する。stateはDNSと分離(prefix: tailscale/main)。
                        CI経由で運用し、applyは専用ワークフロー(terraform-apply-tailscale.yml)で行う。
@@ -23,7 +25,7 @@ terraform/tailscale/   tailnetのACLポリシー(tailscale_acl)を宣言する�
 
 ## レコード所有のポリシー
 
-このリポジトリが`u-rei.com`ゾーンと**全レコードを一元所有**する。`u-rei.com`を使う他リポジトリ(n8n-ops, vaultwarden-hosting, web-skk, kuchida1981.github.io)のTerraform/CIはDNSに一切関与しない。
+このリポジトリが`u-rei.com`ゾーンと**全レコードを一元所有**する。`u-rei.com`を使う他リポジトリ(n8n-ops, vaultwarden-hosting, web-skk, kuchida1981.github.io, u-rei.com-contents)のTerraform/CIはDNSに一切関与しない。
 
 ## Tailscale ACL
 
@@ -46,13 +48,19 @@ cross-repo Terraform state参照などの密結合は行わない。値の変更
 
 ## 新しいレコードを追加する場合
 
-`terraform/main/dns.tf`に`google_dns_record_set`リソースを追加し、値が繰り返し使われる場合は`variables.tf`に変数として切り出す。
+`terraform/main/dns.tf`に`cloudflare_dns_record`リソースを追加し、値が繰り返し使われる場合は`variables.tf`に変数として切り出す。
+
+- 1つの値につき1リソース(同名で複数の値がある場合は`for_each`)。
+- CNAMEの`content`は末尾のドットを付けない。TXTの`content`はダブルクォートで囲む。
+- 通常は`proxied = false`(DNS only)にする。Cloudflare Tunnel向けのレコードは`proxied = true`が必要。
+- **Cloudflareダッシュボードでの手編集は禁止**。Terraformの宣言と食い違う。
 
 ## セットアップ手順(初回のみ)
 
 ### 0. 前提
 
 - `kuchida-devel`プロジェクトへのGCP権限があること(n8n-ops・vaultwarden-hostingと共有)
+- Cloudflareのアカウント(2要素認証を有効化)と、`Zone/Zone/Edit`・`Zone/DNS/Edit`を持つAPIトークン(対象は自分のアカウントのみ)があること
 - ローカルに`gcloud` CLIと`terraform`(>=1.6)がインストール済みで、対象アカウントで認証済みであること
 
 ### 1. Bootstrap(手動・最初の1回だけ)
@@ -84,6 +92,8 @@ terraform output
 - `GCP_SERVICE_ACCOUNT_EMAIL` ← `terraform_ci_service_account_email`
 - `TF_STATE_BUCKET` ← `state_bucket`
 - `GCP_PROJECT_ID` ← `kuchida-devel`
+- `CLOUDFLARE_API_TOKEN` ← CloudflareのCustom APIトークン
+- `CLOUDFLARE_ACCOUNT_ID` ← CloudflareのアカウントID
 - `TAILSCALE_TAILNET` ← tailnet名
 - `TAILSCALE_OAUTH_CLIENT_ID` / `TAILSCALE_OAUTH_CLIENT_SECRET` ← Tailscale管理コンソールで発行した、**Policy File (write)のみ**のOAuthクライアント(`terraform/tailscale`用)
 
@@ -95,6 +105,11 @@ terraform output
 
 `terraform/main`の変更をPRで出し、Terraform Planを確認してからマージする。マージ後、`production`環境の承認を経てCIが自動的に`terraform apply`する。
 
-## カットオーバー手順
+## ネームサーバー
 
-`openspec/changes/migrate-dns-to-cloud-dns/tasks.md`のセクション3・4を参照。Cloud DNS側で全レコードを構築・検証してから、お名前.com側のネームサーバー設定を一括で切り替える。
+お名前.comに登録しているネームサーバーは、Cloudflareが割り当てた次の2台(`terraform output cloudflare_name_servers`)。
+
+- `nikon.ns.cloudflare.com`
+- `tiffany.ns.cloudflare.com`
+
+Cloud DNSを撤去するまでは、お名前.com側をGoogleの`ns-cloud-d1`〜`d4.googledomains.com`へ戻すことでロールバックできる。切替の手順は`openspec/changes/migrate-dns-to-cloudflare/design.md`を参照。
