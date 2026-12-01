@@ -52,6 +52,8 @@ jobs:
         if: steps.changes.outputs.relevant == 'true'
         env:
           TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+          TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: terraform plan -no-color -out=tfplan | tee plan.txt
 
       - name: Comment plan on PR

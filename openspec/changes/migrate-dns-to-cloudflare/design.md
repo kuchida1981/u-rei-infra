@@ -2,7 +2,7 @@
 
 ## Context
 
-- 現状: `terraform/main`が`google_dns_managed_zone`と12レコードセットを宣言し、お名前.comのNSはCloud DNSの4台を向く。DNSSEC(DS)・MX・CAAは存在しない(`dig`で確認済み)。
+- 現状: `terraform/main`が`google_dns_managed_zone`と10レコードセット(Cloudflareでは1値1レコードで14件)を宣言し、お名前.comのNSはCloud DNSの4台を向く。DNSSEC(DS)・MX・CAAは存在しない(`dig`で確認済み)。
 - tfstateはGCS(`kuchida-devel-dns-tfstate`)で、`terraform/main`と`terraform/tailscale`が別prefixで共有する。CIのGCP認証(WIF + `terraform-ci-dns`)もTailscale側が使い続けるため、GCP側の基盤は残す。
 - 動機とスコープは`proposal.md`を参照。Cloudflare Tunnelが必要とするのは「ゾーンがCloudflare上にあること」だけで、Tunnel本体はこのchangeに含めない。
 - Cloudflareアカウントはこれから作る(未使用の前提)。Terraformで扱う前に、ユーザーの手作業が必要になる。
