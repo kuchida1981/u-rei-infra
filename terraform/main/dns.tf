@@ -110,3 +110,91 @@ resource "google_dns_record_set" "dmarc_txt" {
   ttl          = var.record_ttl
   rrdatas      = ["\"${var.dmarc_record}\""]
 }
+
+# Cloudflare side of the same zone. These mirror the Cloud DNS records above
+# one-to-one and take effect only once お名前.com delegates to Cloudflare; the
+# google_dns_* resources stay until then so the NS change can be rolled back.
+# Everything is DNS only (proxied = false). Cloudflare stores CNAME targets
+# without the trailing dot, and TXT content with its quotes.
+resource "cloudflare_zone" "u_rei_com" {
+  account = {
+    id = var.cloudflare_account_id
+  }
+  name = var.domain
+  type = "full"
+}
+
+resource "cloudflare_dns_record" "apex_a" {
+  for_each = toset(var.github_pages_ips)
+
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = var.domain
+  type    = "A"
+  ttl     = var.record_ttl
+  content = each.value
+  proxied = false
+}
+
+resource "cloudflare_dns_record" "github_pages_cname" {
+  for_each = toset(["www", "skk", "contents"])
+
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = "${each.key}.${var.domain}"
+  type    = "CNAME"
+  ttl     = var.record_ttl
+  content = trimsuffix(var.github_pages_cname, ".")
+  proxied = false
+}
+
+resource "cloudflare_dns_record" "n8n_a" {
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = "n8n.${var.domain}"
+  type    = "A"
+  ttl     = var.record_ttl
+  content = var.n8n_ip
+  proxied = false
+}
+
+resource "cloudflare_dns_record" "vaultwarden_a" {
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = "vaultwarden.${var.domain}"
+  type    = "A"
+  ttl     = var.vaultwarden_record_ttl
+  content = var.vaultwarden_ip
+  proxied = false
+}
+
+resource "cloudflare_dns_record" "brevo_dkim" {
+  for_each = {
+    brevo1 = var.brevo_dkim1_target
+    brevo2 = var.brevo_dkim2_target
+  }
+
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = "${each.key}._domainkey.${var.domain}"
+  type    = "CNAME"
+  ttl     = var.record_ttl
+  content = trimsuffix(each.value, ".")
+  proxied = false
+}
+
+resource "cloudflare_dns_record" "apex_txt" {
+  for_each = {
+    brevo_domain_verification = var.brevo_domain_verification_txt
+    google_site_verification  = var.google_site_verification_txt
+  }
+
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = var.domain
+  type    = "TXT"
+  ttl     = var.record_ttl
+  content = "\"${each.value}\""
+}
+
+resource "cloudflare_dns_record" "dmarc_txt" {
+  zone_id = cloudflare_zone.u_rei_com.id
+  name    = "_dmarc.${var.domain}"
+  type    = "TXT"
+  ttl     = var.record_ttl
+  content = "\"${var.dmarc_record}\""
+}

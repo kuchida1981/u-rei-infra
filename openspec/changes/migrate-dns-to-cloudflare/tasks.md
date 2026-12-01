@@ -13,17 +13,17 @@
 
 ## 2. ベースラインの記録
 
-- [ ] 2.1 Cloud DNSの全レコードセットを`gcloud dns record-sets list --zone u-rei-com --project kuchida-devel`で取得し、スクラッチパッドに保存する。確認: 12レコードセット(apex A/TXT、www/skk/contents/brevo1/brevo2 CNAME、n8n/vaultwarden A、_dmarc TXT)が`dns.tf`の宣言と一致する
-- [ ] 2.2 突合スクリプト(各レコードを現行NSとCloudflareのNSへdigして差分を出す)を作成する。確認: 現行NS同士で比較して差分0件になる
+- [x] 2.1 Cloud DNSの全レコードセットを`gcloud dns record-sets list --zone u-rei-com --project kuchida-devel`で取得し、スクラッチパッドに保存する。確認: 10レコードセット(apex A/TXT、www/skk/contents/brevo1/brevo2 CNAME、n8n/vaultwarden A、_dmarc TXT)が`dns.tf`の宣言と一致する
+- [x] 2.2 突合スクリプト(各レコードを現行NSとCloudflareのNSへdigして差分を出す)を`compare-dns.sh`(このchangeディレクトリ)に作成する。確認: 現行NS同士で比較して差分0件になる
 
 ## 3. Terraformの実装(PR1)
 
-- [ ] 3.1 `terraform/main/versions.tf`に`cloudflare`プロバイダ(v5系)を追加し、`providers.tf`相当でトークンとアカウントIDを変数経由で受ける。確認: `terraform init`と`terraform validate`が通る
-- [ ] 3.2 `cloudflare_zone`(`u-rei.com`、Freeプラン)を追加する。確認: `terraform plan`にゾーン作成が表示される
-- [ ] 3.3 `dns.tf`に既存全レコードを`cloudflare_dns_record`として宣言する(`proxied = false`、TTLは現状値、apex Aは`for_each`で4件、TXTのクォートに注意)。既存の`google_dns_*`は残す。確認: `terraform plan`で追加されるレコードが2.1の一覧と1対1に対応する
+- [x] 3.1 `terraform/main/versions.tf`に`cloudflare`プロバイダ(v5系)を追加し、`providers.tf`相当でトークンとアカウントIDを変数経由で受ける。確認: `terraform init`と`terraform validate`が通る
+- [x] 3.2 `cloudflare_zone`(`u-rei.com`、Freeプラン)を追加する。確認: `terraform plan`にゾーン作成が表示される
+- [x] 3.3 `dns.tf`に既存全レコードを`cloudflare_dns_record`として宣言する(`proxied = false`、TTLは現状値、apex Aは`for_each`で4件、TXTのクォートに注意)。既存の`google_dns_*`は残す。確認: `terraform plan`で追加されるレコードが2.1の一覧と1対1に対応する
 - [ ] 3.4 `outputs.tf`にCloudflareの割当ネームサーバー(`cloudflare_name_servers`)を追加する。確認: `terraform output`で2台が表示される(apply後)
-- [ ] 3.5 `terraform-plan.yml`と`terraform-apply.yml`のmainジョブにCloudflareのトークン・アカウントIDを渡す設定を追加する。確認: PRのplanジョブが成功しplanがコメントされる
-- [ ] 3.6 PR1を作成してplan本文を確認し、masterへマージして`production`環境の承認でapplyする。確認: Cloudflareダッシュボードにゾーンが`Pending Nameserver Update`で作成され、レコードが12セット分表示される。Cloud DNS側に差分が出ていない
+- [x] 3.5 `terraform-plan.yml`と`terraform-apply.yml`のmainジョブにCloudflareのトークン・アカウントIDを渡す設定を追加する。確認: PRのplanジョブが成功しplanがコメントされる
+- [ ] 3.6 PR1を作成してplan本文を確認し、masterへマージして`production`環境の承認でapplyする。確認: Cloudflareダッシュボードにゾーンが`Pending Nameserver Update`で作成され、レコードが14件表示される。Cloud DNS側に差分が出ていない
 
 ## 4. NS切替(Phase 2)
 

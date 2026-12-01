@@ -85,3 +85,8 @@ variable "dmarc_record" {
   type        = string
   default     = "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"
 }
+
+variable "cloudflare_account_id" {
+  description = "Cloudflare account ID the u-rei.com zone belongs to."
+  type        = string
+}
