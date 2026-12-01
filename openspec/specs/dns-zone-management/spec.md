@@ -2,7 +2,7 @@
 
 ## Purpose
 
-u-rei.comのCloud DNS管理ゾーンと配下の全レコードをTerraformで宣言的に管理し、このリポジトリが一元所有する仕組みを扱う。
+u-rei.comのCloudflare上のDNSゾーンと配下の全レコードをTerraformで宣言的に管理し、このリポジトリが一元所有する仕組みを扱う。
 
 ## Requirements
 
