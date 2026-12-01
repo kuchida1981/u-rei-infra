@@ -4,12 +4,12 @@
 
 ## 1. Cloudflareアカウントの準備(Phase 0)
 
-- [ ] 1.1 [User] Cloudflareのアカウントを作成し、メールアドレスを確認する。確認: ダッシュボード(https://dash.cloudflare.com)にログインできる
-- [ ] 1.2 [User] 2要素認証を有効化し、リカバリーコードを安全な場所に保管する。確認: Profile → Authenticationで2FAが有効と表示される
-- [ ] 1.3 [User] アカウントIDを控える。確認: 32桁の16進文字列が手元にある
-- [ ] 1.4 [User] Custom APIトークンを作成する(権限: `Zone/Zone/Edit`・`Zone/DNS/Edit`、対象: 自分のアカウントのみ)。確認: `curl -H "Authorization: Bearer <token>" https://api.cloudflare.com/client/v4/user/tokens/verify`が`"status":"active"`を返す
-- [ ] 1.5 [User] GitHub Secretsに`CLOUDFLARE_API_TOKEN`を、SecretsまたはVariablesに`CLOUDFLARE_ACCOUNT_ID`を登録する。確認: リポジトリのSettings → Secrets and variables → Actionsに両方が表示される
-- [ ] 1.6 [User] お名前.comの現在のNS設定(Google Cloud DNSの4台)を、スクリーンショットとテキストで控える。確認: ロールバック用の控えが手元にある
+- [x] 1.1 [User] Cloudflareのアカウントを作成し、メールアドレスを確認する。確認: ダッシュボード(https://dash.cloudflare.com)にログインできる
+- [x] 1.2 [User] 2要素認証を有効化し、リカバリーコードを安全な場所に保管する。確認: Profile → Authenticationで2FAが有効と表示される
+- [x] 1.3 [User] アカウントIDを控える。確認: 32桁の16進文字列が手元にある
+- [x] 1.4 [User] Custom APIトークンを作成する(権限: `Zone/Zone/Edit`・`Zone/DNS/Edit`、対象: 自分のアカウントのみ)。確認: `curl -H "Authorization: Bearer <token>" https://api.cloudflare.com/client/v4/user/tokens/verify`が`"status":"active"`を返す
+- [x] 1.5 [User] GitHub Secretsに`CLOUDFLARE_API_TOKEN`を、SecretsまたはVariablesに`CLOUDFLARE_ACCOUNT_ID`を登録する。確認: リポジトリのSettings → Secrets and variables → Actionsに両方が表示される
+- [x] 1.6 [User] お名前.comの現在のNS設定(Google Cloud DNSの4台)を、スクリーンショットとテキストで控える。確認: ロールバック用の控えが手元にある
 
 ## 2. ベースラインの記録
 
