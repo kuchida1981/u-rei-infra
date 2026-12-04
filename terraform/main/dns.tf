@@ -67,7 +67,7 @@ resource "google_dns_record_set" "vaultwarden_a" {
   managed_zone = google_dns_managed_zone.u_rei_com.name
   name         = "vaultwarden.${google_dns_managed_zone.u_rei_com.dns_name}"
   type         = "A"
-  ttl          = var.vaultwarden_record_ttl
+  ttl          = var.record_ttl
   rrdatas      = [var.vaultwarden_ip]
 }
 
@@ -159,7 +159,7 @@ resource "cloudflare_dns_record" "vaultwarden_a" {
   zone_id = cloudflare_zone.u_rei_com.id
   name    = "vaultwarden.${var.domain}"
   type    = "A"
-  ttl     = var.vaultwarden_record_ttl
+  ttl     = var.record_ttl
   content = var.vaultwarden_ip
   proxied = false
 }
