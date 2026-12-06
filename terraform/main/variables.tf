@@ -84,3 +84,15 @@ variable "cloudflare_account_id" {
   description = "Cloudflare account ID the u-rei.com zone belongs to."
   type        = string
 }
+
+variable "n8n_home_subdomain" {
+  description = "Subdomain label for the home-LAN n8n published through Cloudflare Tunnel."
+  type        = string
+  default     = "n8n-home"
+}
+
+variable "n8n_home_origin" {
+  description = "Origin URL cloudflared forwards n8n-home traffic to (n8n LXC on the Proxmox-internal network)."
+  type        = string
+  default     = "http://192.168.30.11:5678"
+}
