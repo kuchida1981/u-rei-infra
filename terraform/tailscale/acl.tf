@@ -10,35 +10,54 @@
 # first, and only then to the service repository. Do not edit the ACL in the
 # Tailscale console: the next apply would revert it.
 #
-# Notable points: (1) the first accept rule is scoped to tailnet members and
-# the server tags rather than `*`, so tag:ci-blog-daily-post is deliberately
-# NOT a source there and can only reach tag:claude-wrapper-server:18789 via
-# the second rule; (2) `ssh` blocks restrict `tailscale ssh` into the
-# vaultwarden/n8n tags to the tailnet admin only; (3) `tests` are validated by
-# Tailscale on every save, guarding the ci-blog-daily-post isolation.
+# Notable points: (1) only tailnet members get `*:*`; every tag reaches just
+# the destinations its service needs (n8n and agent-canvas: Ollama,
+# vaultwarden: the NAS rsync daemon); (2) `ssh` blocks restrict
+# `tailscale ssh` into the tagged servers to the tailnet admin only; (3)
+# `tests` are validated by Tailscale on every save, guarding that isolation.
 resource "tailscale_acl" "this" {
   acl = jsonencode({
     tagOwners = {
-      "tag:vaultwarden-server"    = ["autogroup:admin"]
-      "tag:n8n-server"            = ["autogroup:admin"]
-      "tag:claude-wrapper-server" = ["autogroup:admin"]
-      "tag:ci-blog-daily-post"    = ["autogroup:admin"]
+      "tag:vaultwarden-server" = ["autogroup:admin"]
+      "tag:n8n-server"         = ["autogroup:admin"]
+      "tag:agent-canvas"       = ["autogroup:admin"]
+    }
+    # Desktop PC (Ubuntu, kosuke-ub) running Ollama on 11434.
+    hosts = {
+      "ollama-desktop" = "100.89.51.62"
     }
     acls = [
       {
         action = "accept"
-        src = [
-          "autogroup:member",
-          "tag:n8n-server",
-          "tag:vaultwarden-server",
-          "tag:claude-wrapper-server",
-        ]
-        dst = ["*:*"]
+        src    = ["autogroup:member"]
+        dst    = ["*:*"]
       },
+      # Vaultwarden only pushes its daily backup to the NAS rsync daemon
+      # (100.65.90.127 = synology-nas, see vaultwarden-ops nas_backup_host).
       {
         action = "accept"
-        src    = ["tag:ci-blog-daily-post"]
-        dst    = ["tag:claude-wrapper-server:18789"]
+        src    = ["tag:vaultwarden-server"]
+        dst    = ["100.65.90.127:873"]
+      },
+      # n8n (GCP) only needs Ollama on the desktop PC.
+      {
+        action = "accept"
+        src    = ["tag:n8n-server"]
+        dst    = ["ollama-desktop:11434"]
+      },
+      # agent-canvas runs arbitrary code: it may only reach Ollama, nothing
+      # else in the tailnet. It is deliberately NOT a source in the first rule.
+      {
+        action = "accept"
+        src    = ["tag:agent-canvas"]
+        dst    = ["ollama-desktop:11434"]
+      },
+      # Redundant with the member -> *:* rule today; kept explicit so access
+      # to the VM survives if that rule is ever narrowed.
+      {
+        action = "accept"
+        src    = ["autogroup:member"]
+        dst    = ["tag:agent-canvas:443,22"]
       }
     ]
     ssh = [
@@ -53,17 +72,66 @@ resource "tailscale_acl" "this" {
         src    = ["autogroup:admin"]
         dst    = ["tag:n8n-server"]
         users  = ["autogroup:nonroot", "root"]
+      },
+      # Only the admin user `dev`; the `agent` user must never be an SSH target.
+      {
+        action = "check"
+        src    = ["autogroup:admin"]
+        dst    = ["tag:agent-canvas"]
+        users  = ["dev"]
       }
     ]
     tests = [
+      # agent-canvas isolation: Ollama only. 100.65.90.127 = synology-nas and
+      # 100.105.15.36 = macmini (both member-owned devices).
       {
-        src    = "tag:ci-blog-daily-post"
-        accept = ["tag:claude-wrapper-server:18789"]
+        src    = "tag:agent-canvas"
+        accept = ["ollama-desktop:11434"]
         deny = [
-          "tag:claude-wrapper-server:22",
+          "ollama-desktop:22",
+          "ollama-desktop:18789",
+          "tag:n8n-server:22",
           "tag:vaultwarden-server:80",
+          "tag:vaultwarden-server:443",
           "100.65.90.127:5000",
+          "100.105.15.36:22",
+          "100.105.15.36:443",
         ]
+      },
+      # n8n: Ollama only.
+      {
+        src    = "tag:n8n-server"
+        accept = ["ollama-desktop:11434"]
+        deny = [
+          "ollama-desktop:22",
+          "ollama-desktop:18789",
+          "tag:vaultwarden-server:80",
+          "tag:vaultwarden-server:443",
+          "tag:agent-canvas:443",
+          "tag:agent-canvas:22",
+          "100.65.90.127:5000",
+          "100.105.15.36:22",
+        ]
+      },
+      # Vaultwarden: NAS rsync only.
+      {
+        src    = "tag:vaultwarden-server"
+        accept = ["100.65.90.127:873"]
+        deny = [
+          "100.65.90.127:5000",
+          "100.65.90.127:22",
+          "ollama-desktop:11434",
+          "ollama-desktop:22",
+          "tag:n8n-server:22",
+          "tag:agent-canvas:443",
+          "tag:agent-canvas:22",
+          "100.105.15.36:22",
+        ]
+      },
+      # A member device (macmini) can reach the VM on 443 and 22.
+      {
+        src    = "100.105.15.36"
+        accept = ["tag:agent-canvas:443", "tag:agent-canvas:22"]
       }
     ]
   })
