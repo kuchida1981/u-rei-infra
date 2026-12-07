@@ -10,40 +10,27 @@
 # first, and only then to the service repository. Do not edit the ACL in the
 # Tailscale console: the next apply would revert it.
 #
-# Notable points: (1) the first accept rule is scoped to tailnet members and
-# the server tags rather than `*`, so tag:ci-blog-daily-post is deliberately
-# NOT a source there and can only reach tag:claude-wrapper-server:18789 via
-# the second rule; (2) `ssh` blocks restrict `tailscale ssh` into the
-# vaultwarden/n8n tags to the tailnet admin only; (3) `tests` are validated by
-# Tailscale on every save, guarding the ci-blog-daily-post isolation.
+# Notable points: (1) only tailnet members get `*:*`; every tag reaches just
+# the destinations its service needs (n8n and agent-canvas: Ollama,
+# vaultwarden: the NAS rsync daemon); (2) `ssh` blocks restrict
+# `tailscale ssh` into the tagged servers to the tailnet admin only; (3)
+# `tests` are validated by Tailscale on every save, guarding that isolation.
 resource "tailscale_acl" "this" {
   acl = jsonencode({
     tagOwners = {
-      "tag:vaultwarden-server"    = ["autogroup:admin"]
-      "tag:n8n-server"            = ["autogroup:admin"]
-      "tag:claude-wrapper-server" = ["autogroup:admin"]
-      "tag:ci-blog-daily-post"    = ["autogroup:admin"]
-      "tag:agent-canvas"          = ["autogroup:admin"]
+      "tag:vaultwarden-server" = ["autogroup:admin"]
+      "tag:n8n-server"         = ["autogroup:admin"]
+      "tag:agent-canvas"       = ["autogroup:admin"]
     }
-    # Desktop PC (Ubuntu, kosuke-ub) running Ollama on 11434. Note: this node
-    # currently carries tag:claude-wrapper-server, so it is not part of
-    # autogroup:member.
+    # Desktop PC (Ubuntu, kosuke-ub) running Ollama on 11434.
     hosts = {
       "ollama-desktop" = "100.89.51.62"
     }
     acls = [
       {
         action = "accept"
-        src = [
-          "autogroup:member",
-          "tag:claude-wrapper-server",
-        ]
-        dst = ["*:*"]
-      },
-      {
-        action = "accept"
-        src    = ["tag:ci-blog-daily-post"]
-        dst    = ["tag:claude-wrapper-server:18789"]
+        src    = ["autogroup:member"]
+        dst    = ["*:*"]
       },
       # Vaultwarden only pushes its daily backup to the NAS rsync daemon
       # (100.65.90.127 = synology-nas, see vaultwarden-ops nas_backup_host).
@@ -95,15 +82,6 @@ resource "tailscale_acl" "this" {
       }
     ]
     tests = [
-      {
-        src    = "tag:ci-blog-daily-post"
-        accept = ["tag:claude-wrapper-server:18789"]
-        deny = [
-          "tag:claude-wrapper-server:22",
-          "tag:vaultwarden-server:80",
-          "100.65.90.127:5000",
-        ]
-      },
       # agent-canvas isolation: Ollama only. 100.65.90.127 = synology-nas and
       # 100.105.15.36 = macmini (both member-owned devices).
       {
