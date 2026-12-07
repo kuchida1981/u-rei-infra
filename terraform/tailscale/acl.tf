@@ -36,7 +36,6 @@ resource "tailscale_acl" "this" {
         action = "accept"
         src = [
           "autogroup:member",
-          "tag:vaultwarden-server",
           "tag:claude-wrapper-server",
         ]
         dst = ["*:*"]
@@ -45,6 +44,13 @@ resource "tailscale_acl" "this" {
         action = "accept"
         src    = ["tag:ci-blog-daily-post"]
         dst    = ["tag:claude-wrapper-server:18789"]
+      },
+      # Vaultwarden only pushes its daily backup to the NAS rsync daemon
+      # (100.65.90.127 = synology-nas, see vaultwarden-ops nas_backup_host).
+      {
+        action = "accept"
+        src    = ["tag:vaultwarden-server"]
+        dst    = ["100.65.90.127:873"]
       },
       # n8n (GCP) only needs Ollama on the desktop PC.
       {
@@ -126,6 +132,21 @@ resource "tailscale_acl" "this" {
           "tag:agent-canvas:443",
           "tag:agent-canvas:22",
           "100.65.90.127:5000",
+          "100.105.15.36:22",
+        ]
+      },
+      # Vaultwarden: NAS rsync only.
+      {
+        src    = "tag:vaultwarden-server"
+        accept = ["100.65.90.127:873"]
+        deny = [
+          "100.65.90.127:5000",
+          "100.65.90.127:22",
+          "ollama-desktop:11434",
+          "ollama-desktop:22",
+          "tag:n8n-server:22",
+          "tag:agent-canvas:443",
+          "tag:agent-canvas:22",
           "100.105.15.36:22",
         ]
       },
