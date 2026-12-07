@@ -36,7 +36,6 @@ resource "tailscale_acl" "this" {
         action = "accept"
         src = [
           "autogroup:member",
-          "tag:n8n-server",
           "tag:vaultwarden-server",
           "tag:claude-wrapper-server",
         ]
@@ -46,6 +45,12 @@ resource "tailscale_acl" "this" {
         action = "accept"
         src    = ["tag:ci-blog-daily-post"]
         dst    = ["tag:claude-wrapper-server:18789"]
+      },
+      # n8n (GCP) only needs Ollama on the desktop PC.
+      {
+        action = "accept"
+        src    = ["tag:n8n-server"]
+        dst    = ["ollama-desktop:11434"]
       },
       # agent-canvas runs arbitrary code: it may only reach Ollama, nothing
       # else in the tailnet. It is deliberately NOT a source in the first rule.
@@ -107,6 +112,21 @@ resource "tailscale_acl" "this" {
           "100.65.90.127:5000",
           "100.105.15.36:22",
           "100.105.15.36:443",
+        ]
+      },
+      # n8n: Ollama only.
+      {
+        src    = "tag:n8n-server"
+        accept = ["ollama-desktop:11434"]
+        deny = [
+          "ollama-desktop:22",
+          "ollama-desktop:18789",
+          "tag:vaultwarden-server:80",
+          "tag:vaultwarden-server:443",
+          "tag:agent-canvas:443",
+          "tag:agent-canvas:22",
+          "100.65.90.127:5000",
+          "100.105.15.36:22",
         ]
       },
       # A member device (macmini) can reach the VM on 443 and 22.
