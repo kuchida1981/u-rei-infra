@@ -23,6 +23,13 @@ resource "tailscale_acl" "this" {
       "tag:n8n-server"            = ["autogroup:admin"]
       "tag:claude-wrapper-server" = ["autogroup:admin"]
       "tag:ci-blog-daily-post"    = ["autogroup:admin"]
+      "tag:agent-canvas"          = ["autogroup:admin"]
+    }
+    # Desktop PC (Ubuntu, kosuke-ub) running Ollama on 11434. Note: this node
+    # currently carries tag:claude-wrapper-server, so it is not part of
+    # autogroup:member.
+    hosts = {
+      "ollama-desktop" = "100.89.51.62"
     }
     acls = [
       {
@@ -39,6 +46,20 @@ resource "tailscale_acl" "this" {
         action = "accept"
         src    = ["tag:ci-blog-daily-post"]
         dst    = ["tag:claude-wrapper-server:18789"]
+      },
+      # agent-canvas runs arbitrary code: it may only reach Ollama, nothing
+      # else in the tailnet. It is deliberately NOT a source in the first rule.
+      {
+        action = "accept"
+        src    = ["tag:agent-canvas"]
+        dst    = ["ollama-desktop:11434"]
+      },
+      # Redundant with the member -> *:* rule today; kept explicit so access
+      # to the VM survives if that rule is ever narrowed.
+      {
+        action = "accept"
+        src    = ["autogroup:member"]
+        dst    = ["tag:agent-canvas:443,22"]
       }
     ]
     ssh = [
@@ -53,6 +74,13 @@ resource "tailscale_acl" "this" {
         src    = ["autogroup:admin"]
         dst    = ["tag:n8n-server"]
         users  = ["autogroup:nonroot", "root"]
+      },
+      # Only the admin user `dev`; the `agent` user must never be an SSH target.
+      {
+        action = "check"
+        src    = ["autogroup:admin"]
+        dst    = ["tag:agent-canvas"]
+        users  = ["dev"]
       }
     ]
     tests = [
@@ -64,6 +92,27 @@ resource "tailscale_acl" "this" {
           "tag:vaultwarden-server:80",
           "100.65.90.127:5000",
         ]
+      },
+      # agent-canvas isolation: Ollama only. 100.65.90.127 = synology-nas and
+      # 100.105.15.36 = macmini (both member-owned devices).
+      {
+        src    = "tag:agent-canvas"
+        accept = ["ollama-desktop:11434"]
+        deny = [
+          "ollama-desktop:22",
+          "ollama-desktop:18789",
+          "tag:n8n-server:22",
+          "tag:vaultwarden-server:80",
+          "tag:vaultwarden-server:443",
+          "100.65.90.127:5000",
+          "100.105.15.36:22",
+          "100.105.15.36:443",
+        ]
+      },
+      # A member device (macmini) can reach the VM on 443 and 22.
+      {
+        src    = "100.105.15.36"
+        accept = ["tag:agent-canvas:443", "tag:agent-canvas:22"]
       }
     ]
   })
