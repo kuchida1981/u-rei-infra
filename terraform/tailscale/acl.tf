@@ -21,6 +21,7 @@ resource "tailscale_acl" "this" {
       "tag:vaultwarden-server" = ["autogroup:admin"]
       "tag:n8n-server"         = ["autogroup:admin"]
       "tag:agent-canvas"       = ["autogroup:admin"]
+      "tag:misc"               = ["autogroup:admin"]
     }
     # Desktop PC (Ubuntu, kosuke-ub) running Ollama on 11434.
     hosts = {
@@ -58,6 +59,13 @@ resource "tailscale_acl" "this" {
         action = "accept"
         src    = ["autogroup:member"]
         dst    = ["tag:agent-canvas:443,22"]
+      },
+      # Redundant with the member -> *:* rule today; kept explicit so access
+      # to misc's VOICEVOX Engine (TCP 50021) survives if that rule is ever narrowed.
+      {
+        action = "accept"
+        src    = ["autogroup:member"]
+        dst    = ["tag:misc:50021"]
       }
     ]
     ssh = [
@@ -132,6 +140,27 @@ resource "tailscale_acl" "this" {
       {
         src    = "100.105.15.36"
         accept = ["tag:agent-canvas:443", "tag:agent-canvas:22"]
+      },
+      # misc: no outbound access to other nodes in the tailnet.
+      {
+        src = "tag:misc"
+        deny = [
+          "ollama-desktop:11434",
+          "ollama-desktop:22",
+          "tag:n8n-server:22",
+          "tag:vaultwarden-server:80",
+          "tag:vaultwarden-server:443",
+          "tag:agent-canvas:443",
+          "tag:agent-canvas:22",
+          "100.65.90.127:5000",
+          "100.65.90.127:873",
+          "100.105.15.36:22",
+        ]
+      },
+      # A member device (macmini) can reach misc's VOICEVOX Engine on 50021.
+      {
+        src    = "100.105.15.36"
+        accept = ["tag:misc:50021"]
       }
     ]
   })
