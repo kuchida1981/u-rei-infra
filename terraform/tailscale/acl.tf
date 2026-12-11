@@ -8,7 +8,9 @@
 #
 # Adding a new tailnet-connected service therefore means a PR to *this* file
 # first, and only then to the service repository. Do not edit the ACL in the
-# Tailscale console: the next apply would revert it.
+# Tailscale console: the console is locked read-only via
+# `acls_externally_managed_on` (see settings.tf), and the next apply would
+# revert any edit that gets through.
 #
 # Notable points: (1) only tailnet members get `*:*`; every tag reaches just
 # the destinations its service needs (n8n and agent-canvas: Ollama,
