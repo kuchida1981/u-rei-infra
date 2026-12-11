@@ -31,7 +31,7 @@ terraform/tailscale/   tailnetのACLポリシー(tailscale_acl)を宣言する�
 
 `tailscale_acl`はポリシーファイル全体を1つのリソースとして上書きするため、所有者は1つでなければならない。このリポジトリ(`terraform/tailscale/acl.tf`)が唯一のオーナーで、vaultwarden-opsとn8n-opsは`tailscale_acl`を持たず、各自の認証キー(`tailscale_tailnet_key`)だけを管理する。
 
-- **ACLを変更するとき**: `terraform/tailscale/acl.tf`をPRで変更する。**Tailscale管理コンソールでの手編集は禁止**。次回applyで元に戻る。ACLに含まれる`tests`はTailscaleが保存時に検証し、各タグの隔離(n8nとagent-canvasはOllamaのみ、vaultwardenはNASのrsyncのみ到達可)を守る。
+- **ACLを変更するとき**: `terraform/tailscale/acl.tf`をPRで変更する。**Tailscale管理コンソールでの手編集は禁止**。`terraform/tailscale/settings.tf`の`acls_externally_managed_on`でコンソールからのポリシー編集をブロックしており(UIのロックのみで、API経由の変更は止まらない)、万一編集されても次回applyで元に戻る。ACLに含まれる`tests`はTailscaleが保存時に検証し、各タグの隔離(n8nとagent-canvasはOllamaのみ、vaultwardenはNASのrsyncのみ到達可)を守る。
 - **tailnetに接続する新しいサービスを追加するとき**: 先にこのリポジトリの`acl.tf`に`tagOwners`(必要ならルール)を追加してmerge・applyし、その後でサービス側のリポジトリが該当タグの認証キーを発行する。順序が逆だと認証キーの発行が400で失敗する。
 - **OAuthクライアントの分離**: Policy File (write)スコープのクライアントはこのリポジトリ専用。vaultwarden-opsとn8n-opsのクライアントはAuth Keys (write)のみで、各サービスのタグに限定する。
 - **applyの注意**: applyは`production`環境の承認を経る。ACLを誤ると全サービスがtailnetから切り離されるため、承認前にPRのplan本文(`Plan:`の行)を確認する。同時実行は`concurrency`で禁止している。
