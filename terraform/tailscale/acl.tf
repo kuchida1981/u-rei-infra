@@ -87,6 +87,13 @@ resource "tailscale_acl" "this" {
         src    = ["autogroup:admin"]
         dst    = ["tag:agent-canvas"]
         users  = ["dev"]
+      },
+      # Member devices may SSH into misc only as `kosuke`.
+      {
+        action = "check"
+        src    = ["autogroup:member"]
+        dst    = ["tag:misc"]
+        users  = ["kosuke"]
       }
     ]
     tests = [
@@ -161,6 +168,14 @@ resource "tailscale_acl" "this" {
       {
         src    = "100.105.15.36"
         accept = ["tag:misc:50021"]
+      }
+    ]
+    sshTests = [
+      {
+        src   = "100.105.15.36"
+        dst   = ["tag:misc"]
+        check = ["kosuke"]
+        deny  = ["root", "dev"]
       }
     ]
   })
