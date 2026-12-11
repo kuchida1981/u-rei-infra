@@ -177,7 +177,7 @@ resource "tailscale_acl" "this" {
         src   = "100.105.15.36"
         dst   = ["tag:misc"]
         check = ["kosuke"]
-        deny  = ["root", "dev"]
+        deny  = ["root", "dev", "kosuke"]
       }
     ]
   })
