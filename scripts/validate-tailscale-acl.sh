@@ -11,7 +11,7 @@
 #   TAILSCALE_TAILNET / TAILSCALE_OAUTH_CLIENT_ID / TAILSCALE_OAUTH_CLIENT_SECRET
 #   TAILSCALE_API_BASE (省略時 https://api.tailscale.com。テスト用)
 #
-# 判定: validate API は、検証に通ると 200 + 空ボディ、失敗すると JSON エラーを返す。
+# 判定: validate API は、検証に通ると 200(ボディは `{}`)、失敗すると message を持つ JSON エラーを返す。
 set -euo pipefail
 
 plan_json="${1:?usage: $0 <plan.json>}"
@@ -43,7 +43,9 @@ code="$(curl -sS -o "$tmp/resp.json" -w '%{http_code}' \
   -H 'Content-Type: application/json' \
   --data-binary "@$tmp/acl.json")"
 
-if [ "$code" = "200" ] && [ ! -s "$tmp/resp.json" ]; then
+# 成功は HTTP 200 かつ `message` が空。実 API は成功時に空ボディではなく `{}` を
+# 返す(tailscale-client-go-v2 の Validate も message の有無で判定している)。
+if [ "$code" = "200" ] && [ -z "$(jq -r '.message // empty' "$tmp/resp.json" 2>/dev/null)" ]; then
   echo "ACL validation passed (tests / sshTests を含む)"
   exit 0
 fi
