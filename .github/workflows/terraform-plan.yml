@@ -88,7 +88,7 @@ jobs:
         id: changes
         working-directory: ${{ github.workspace }}
         run: |
-          if git diff --quiet "origin/${{ github.event.pull_request.base.ref }}...HEAD" -- terraform/tailscale .github/workflows/terraform-plan.yml; then
+          if git diff --quiet "origin/${{ github.event.pull_request.base.ref }}...HEAD" -- terraform/tailscale scripts/validate-tailscale-acl.sh .github/workflows/terraform-plan.yml; then
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=true" >> "$GITHUB_OUTPUT"
@@ -131,3 +131,17 @@ jobs:
               repo: context.repo.repo,
               body,
             });
+
+      # `terraform plan` は tailscale_acl の tests / sshTests を評価しない(プロバイダは
+      # apply 時にだけ検証する)。承認後の apply で初めて失敗しないよう、plan に含まれる
+      # ACL を Tailscale の validate API にかけて PR の段階で評価する。
+      # plan コメントの後に置くので、検証に失敗しても plan は PR に残る。
+      - name: Validate ACL tests (Tailscale validate API)
+        if: steps.changes.outputs.relevant == 'true'
+        env:
+          TAILSCALE_TAILNET: ${{ secrets.TAILSCALE_TAILNET }}
+          TAILSCALE_OAUTH_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TAILSCALE_OAUTH_CLIENT_SECRET: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+        run: |
+          terraform show -json tfplan > plan.json
+          "$GITHUB_WORKSPACE/scripts/validate-tailscale-acl.sh" plan.json
