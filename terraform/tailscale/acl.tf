@@ -105,6 +105,7 @@ resource "tailscale_acl" "this" {
         src    = "tag:agent-canvas"
         accept = ["ollama-desktop:11434"]
         deny = [
+          "ollama-desktop:11434",
           "ollama-desktop:22",
           "ollama-desktop:18789",
           "tag:n8n-server:22",
